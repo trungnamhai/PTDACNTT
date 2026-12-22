@@ -30,12 +30,8 @@ router.get('/stats', requireAdmin, (req, res) => {
       ? ' AND ' + dateConditions.map((c) => c.replace('created_at', 'o.created_at')).join(' AND ')
       : '';
 
-    const totalRevenueRow = db.prepare(`
-      SELECT COALESCE(SUM(total_amount), 0) AS revenue
-      FROM orders
-      WHERE status != 'cancelled' ${andDate}
-    `).get(...dateParams);
-
+    // Theo Bảng 3.15 Daily Scrum Sprint 3 (PO Đỗ Thế Anh):
+    // Thống nhất công thức tính doanh thu CHỈ tính đơn Đã giao (delivered).
     const deliveredRevenueRow = db.prepare(`
       SELECT COALESCE(SUM(total_amount), 0) AS revenue
       FROM orders
@@ -43,6 +39,10 @@ router.get('/stats', requireAdmin, (req, res) => {
     `).get(...dateParams);
 
     const totalOrders = db.prepare(`SELECT COUNT(*) AS count FROM orders ${whereDate}`).get(...dateParams).count;
+    const deliveredOrders = db.prepare(`SELECT COUNT(*) AS count FROM orders WHERE status = 'delivered' ${andDate}`).get(...dateParams).count;
+    const cancelledOrders = db.prepare(`SELECT COUNT(*) AS count FROM orders WHERE status = 'cancelled' ${andDate}`).get(...dateParams).count;
+    const pendingOrders = db.prepare(`SELECT COUNT(*) AS count FROM orders WHERE status = 'pending' ${andDate}`).get(...dateParams).count;
+    const shippingOrders = db.prepare(`SELECT COUNT(*) AS count FROM orders WHERE status = 'shipping' ${andDate}`).get(...dateParams).count;
     const totalUsers = db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'user'").get().count;
     const totalProducts = db.prepare('SELECT COUNT(*) AS count FROM products').get().count;
     const totalCategories = db.prepare('SELECT COUNT(*) AS count FROM categories').get().count;
@@ -54,49 +54,54 @@ router.get('/stats', requireAdmin, (req, res) => {
       GROUP BY status
     `).all(...dateParams);
 
-    // Revenue by day
+    // Revenue by day (chỉ tính đơn Đã giao)
     const dailyRevenue = db.prepare(`
       SELECT substr(created_at, 1, 10) AS date,
              COUNT(*) AS orders,
              COALESCE(SUM(total_amount), 0) AS revenue
       FROM orders
-      WHERE status != 'cancelled' ${andDate}
+      WHERE status = 'delivered' ${andDate}
       GROUP BY substr(created_at, 1, 10)
       ORDER BY date ASC
       LIMIT 31
     `).all(...dateParams);
 
-    // Top selling products
+    // Top selling products (từ đơn Đã giao)
     const topProducts = db.prepare(`
       SELECT oi.product_id, oi.product_name, oi.product_image,
              SUM(oi.quantity) AS total_sold,
              SUM(oi.price * oi.quantity) AS total_revenue
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
-      WHERE o.status != 'cancelled' ${andOrderDate}
+      WHERE o.status = 'delivered' ${andOrderDate}
       GROUP BY oi.product_id, oi.product_name
       ORDER BY total_sold DESC
       LIMIT 5
     `).all(...dateParams);
 
-    // Revenue by category
+    // Revenue by category (từ đơn Đã giao)
     const categoryStats = db.prepare(`
       SELECT c.name, COUNT(DISTINCT p.id) AS product_count,
-             COALESCE(SUM(oi.quantity), 0) AS sold_qty,
-             COALESCE(SUM(oi.price * oi.quantity), 0) AS revenue
+             COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.quantity ELSE 0 END), 0) AS sold_qty,
+             COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.price * oi.quantity ELSE 0 END), 0) AS revenue
       FROM categories c
       LEFT JOIN products p ON p.category_id = c.id
       LEFT JOIN order_items oi ON oi.product_id = p.id
-      LEFT JOIN orders o ON o.id = oi.order_id AND o.status != 'cancelled' ${andOrderDate}
+      LEFT JOIN orders o ON o.id = oi.order_id AND o.status = 'delivered' ${andOrderDate}
       GROUP BY c.id
       ORDER BY revenue DESC
     `).all(...dateParams);
 
     res.json({
       summary: {
-        totalRevenue: totalRevenueRow.revenue,
+        totalRevenue: deliveredRevenueRow.revenue,
         deliveredRevenue: deliveredRevenueRow.revenue,
         totalOrders,
+        deliveredOrders,
+        cancelledOrders,
+        pendingOrders,
+        shippingOrders,
+        successRate: totalOrders > 0 ? Math.round((deliveredOrders / totalOrders) * 100) : 0,
         totalUsers,
         totalProducts,
         totalCategories

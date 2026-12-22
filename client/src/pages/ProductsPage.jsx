@@ -12,15 +12,19 @@ export default function ProductsPage() {
 
   const initialQ = searchParams.get('q') || '';
   const initialCat = searchParams.get('categoryId') || 'all';
+  const initialGroup = searchParams.get('group') || '';
   const initialSort = searchParams.get('sort') || 'newest';
 
   const [query, setQuery] = useState(initialQ);
   const [categoryId, setCategoryId] = useState(initialCat);
+  const [group, setGroup] = useState(initialGroup);
   const [sort, setSort] = useState(initialSort);
+  const [searchNotice, setSearchNotice] = useState('');
 
   useEffect(() => {
     setQuery(searchParams.get('q') || '');
     setCategoryId(searchParams.get('categoryId') || 'all');
+    setGroup(searchParams.get('group') || '');
   }, [searchParams]);
 
   useEffect(() => {
@@ -32,38 +36,87 @@ export default function ProductsPage() {
     const params = new URLSearchParams();
     if (query.trim()) params.set('q', query.trim());
     if (categoryId && categoryId !== 'all') params.set('categoryId', categoryId);
+    if (group) params.set('group', group);
     if (sort) params.set('sort', sort);
 
     api
       .get(`/products?${params.toString()}`)
       .then((res) => setProducts(res.data))
       .finally(() => setLoading(false));
-  }, [query, categoryId, sort]);
+  }, [query, categoryId, group, sort]);
 
   const handleCategoryChange = (catId) => {
     setCategoryId(catId);
+    setGroup('');
+    setSearchNotice('');
     const next = new URLSearchParams(searchParams);
+    next.delete('group');
     if (catId === 'all') next.delete('categoryId');
     else next.set('categoryId', catId);
     setSearchParams(next);
   };
 
+  const handleGroupChange = (nextGroup) => {
+    setGroup(nextGroup);
+    setCategoryId('all');
+    setSearchNotice('');
+    const next = new URLSearchParams(searchParams);
+    next.delete('categoryId');
+    if (!nextGroup) next.delete('group');
+    else next.set('group', nextGroup);
+    setSearchParams(next);
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    if (!query.trim()) {
+      setSearchNotice('Vui lòng nhập từ khóa tìm kiếm.');
+      return;
+    }
+    setSearchNotice('');
     const next = new URLSearchParams(searchParams);
-    if (query.trim()) next.set('q', query.trim());
-    else next.delete('q');
+    next.set('q', query.trim());
     setSearchParams(next);
   };
 
   return (
     <div className="container" style={{ padding: '44px 24px' }}>
-      <div style={{ marginBottom: 28, paddingBottom: 18, borderBottom: '1px solid var(--border)' }}>
+      <div style={{ marginBottom: 22, paddingBottom: 18, borderBottom: '1px solid var(--border)' }}>
         <div className="eyebrow">Cửa hàng</div>
         <h1 className="font-serif" style={{ fontSize: '2.4rem', fontWeight: 600, marginTop: 4 }}>
-          Bộ sưu tập Kymie
+          {group === 'ao'
+            ? 'Xem theo Áo'
+            : group === 'quan'
+            ? 'Xem theo Quần'
+            : group === 'vay'
+            ? 'Váy & Đầm'
+            : 'Bộ sưu tập Kymie'}
         </h1>
       </div>
+
+      {/* Quick Filter Pills matching Sprint 1 C01.1 (Xem theo Quần) & C01.2 (Xem theo Áo) */}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 20 }}>
+        {[
+          { key: '', label: 'Tất cả sản phẩm' },
+          { key: 'ao', label: 'Xem theo Áo' },
+          { key: 'quan', label: 'Xem theo Quần' },
+          { key: 'vay', label: 'Váy & Đầm' }
+        ].map((tab) => {
+          const isActive = group === tab.key && (tab.key !== '' || categoryId === 'all');
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => handleGroupChange(tab.key)}
+              className={`btn btn-sm ${isActive ? 'btn-primary' : 'btn-outline'}`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {searchNotice && <div className="alert alert-error">{searchNotice}</div>}
 
       {/* Top search & sort bar */}
       <div
@@ -147,6 +200,7 @@ export default function ProductsPage() {
             </button>
             {categories.map((cat) => {
               const active = String(categoryId) === String(cat.id);
+              const isChild = Boolean(cat.parent_id);
               return (
                 <button
                   key={cat.id}
@@ -155,10 +209,10 @@ export default function ProductsPage() {
                     textAlign: 'left',
                     border: 'none',
                     background: active ? 'var(--surface-alt)' : 'transparent',
-                    padding: '9px 12px',
+                    padding: isChild ? '7px 12px 7px 26px' : '9px 12px',
                     cursor: 'pointer',
-                    fontSize: '0.9rem',
-                    fontWeight: active ? 600 : 400,
+                    fontSize: isChild ? '0.84rem' : '0.9rem',
+                    fontWeight: active ? 600 : isChild ? 400 : 600,
                     color: active ? 'var(--text)' : 'var(--text-muted)',
                     borderLeft: active ? '2px solid var(--text)' : '2px solid transparent',
                     display: 'flex',
@@ -166,7 +220,7 @@ export default function ProductsPage() {
                     alignItems: 'center'
                   }}
                 >
-                  <span>{cat.name}</span>
+                  <span>{isChild ? `↳ ${cat.name}` : cat.name}</span>
                   <span className="price-num" style={{ fontSize: '0.78rem', opacity: 0.7 }}>
                     {cat.product_count}
                   </span>
@@ -178,8 +232,14 @@ export default function ProductsPage() {
 
         <div style={{ gridColumn: 'span 3' }}>
           {loading ? (
-            <div style={{ padding: '60px 0', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Đang tải danh sách sản phẩm...
+            <div className="products-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))' }}>
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i}>
+                  <div className="skeleton" style={{ aspectRatio: '3 / 4', marginBottom: 12 }} />
+                  <div className="skeleton" style={{ height: 14, width: '70%', marginBottom: 8 }} />
+                  <div className="skeleton" style={{ height: 14, width: '42%' }} />
+                </div>
+              ))}
             </div>
           ) : products.length === 0 ? (
             <div className="card" style={{ padding: '60px 20px', textAlign: 'center' }}>
@@ -192,6 +252,8 @@ export default function ProductsPage() {
                 onClick={() => {
                   setQuery('');
                   setCategoryId('all');
+                  setGroup('');
+                  setSearchNotice('');
                   setSearchParams({});
                 }}
               >
@@ -200,8 +262,8 @@ export default function ProductsPage() {
             </div>
           ) : (
             <div className="products-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))' }}>
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+              {products.map((product, idx) => (
+                <ProductCard key={product.id} product={product} index={idx} />
               ))}
             </div>
           )}

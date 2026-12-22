@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Package, CheckCircle2, Truck, Clock, XCircle } from 'lucide-react';
+import { Package, Truck, Clock, XCircle } from 'lucide-react';
 import api from '../services/api';
 import OrderStatusBadge from '../components/OrderStatusBadge';
 import { formatPrice, formatDate, FALLBACK_IMAGE } from '../utils/format';
 
+// 03 bước tiến trình tương ứng 04 trạng thái chuẩn theo báo cáo (Chờ xác nhận -> Đang giao -> Đã giao | Đã hủy)
 const TRACKING_STEPS = [
   { key: 'pending', label: 'Chờ xác nhận', icon: Clock },
-  { key: 'confirmed', label: 'Đã xác nhận', icon: CheckCircle2 },
-  { key: 'shipping', label: 'Đang giao hàng', icon: Truck },
+  { key: 'shipping', label: 'Đang giao', icon: Truck },
   { key: 'delivered', label: 'Đã giao', icon: Package }
 ];
 
@@ -127,7 +127,7 @@ export default function OrdersPage() {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(4, 1fr)',
+                      gridTemplateColumns: 'repeat(3, 1fr)',
                       gap: 10,
                       margin: '22px 0',
                       padding: '14px 16px',

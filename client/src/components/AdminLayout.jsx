@@ -1,12 +1,13 @@
 import { NavLink, Link } from 'react-router-dom';
-import { BarChart3, Package, ShoppingBag, Users, ArrowLeft } from 'lucide-react';
+import { BarChart3, Package, ShoppingBag, Users, ArrowLeft, Kanban } from 'lucide-react';
 
 export default function AdminLayout({ title, subtitle, children }) {
   const navItems = [
     { to: '/admin', label: 'Thống kê đơn hàng', icon: BarChart3, end: true },
     { to: '/admin/products', label: 'Sản phẩm & Danh mục', icon: ShoppingBag },
     { to: '/admin/orders', label: 'Quản lý đơn hàng', icon: Package },
-    { to: '/admin/users', label: 'Quản lý tài khoản', icon: Users }
+    { to: '/admin/users', label: 'Quản lý tài khoản', icon: Users },
+    { to: '/admin/project', label: 'Mô hình Agile/Scrum', icon: Kanban }
   ];
 
   return (

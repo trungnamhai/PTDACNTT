@@ -4,7 +4,16 @@ const { requireAuth, requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
-const VALID_STATUSES = ['pending', 'confirmed', 'shipping', 'delivered', 'cancelled'];
+// 04 trạng thái chuẩn theo báo cáo (Bảng 3.7, 3.10, 3.12):
+// pending (Chờ xác nhận), shipping (Đang giao), delivered (Đã giao), cancelled (Đã hủy)
+const VALID_STATUSES = ['pending', 'shipping', 'delivered', 'cancelled'];
+const ALLOWED_TRANSITIONS = {
+  pending: ['shipping', 'cancelled'],
+  shipping: ['delivered', 'cancelled'],
+  delivered: [],
+  cancelled: []
+};
+const PHONE_REGEX = /^0\d{9,10}$/;
 
 function attachItemsToOrders(orders) {
   const getItems = db.prepare('SELECT * FROM order_items WHERE order_id = ?');
@@ -19,8 +28,11 @@ router.post('/', requireAuth, (req, res) => {
   try {
     const { customer_name, customer_phone, shipping_address, payment_method = 'COD', note = '' } = req.body;
 
-    if (!customer_name || !customer_phone || !shipping_address) {
-      return res.status(400).json({ message: 'Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ giao hàng.' });
+    if (!customer_name || !customer_name.trim() || !customer_phone || !customer_phone.trim() || !shipping_address || !shipping_address.trim()) {
+      return res.status(400).json({ code: 'MSG02', message: 'Vui lòng nhập đầy đủ thông tin nhận hàng.' });
+    }
+    if (!PHONE_REGEX.test(customer_phone.trim())) {
+      return res.status(400).json({ code: 'MSG03', message: 'Số điện thoại không hợp lệ (bắt đầu bằng 0, gồm 10–11 chữ số).' });
     }
 
     const cartItems = db.prepare(`
@@ -120,6 +132,23 @@ router.get('/my', requireAuth, (req, res) => {
   }
 });
 
+// GET /api/orders/:id (Ownership check per C07.1 - MSG05 & MSG06)
+router.get('/:id', requireAuth, (req, res) => {
+  try {
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
+    if (!order) {
+      return res.status(404).json({ code: 'MSG05', message: 'Không tìm thấy đơn hàng.' });
+    }
+    if (order.user_id !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ code: 'MSG06', message: 'Bạn không có quyền xem đơn hàng này.' });
+    }
+    const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
+    res.json({ ...order, items });
+  } catch (err) {
+    res.status(500).json({ message: 'Lỗi khi tải chi tiết đơn hàng.' });
+  }
+});
+
 // PATCH /api/orders/:id/cancel (Customer can cancel if pending)
 router.patch('/:id/cancel', requireAuth, (req, res) => {
   try {
@@ -197,7 +226,11 @@ router.patch('/:id/status', requireAdmin, (req, res) => {
     }
 
     if (order.status === 'delivered' || order.status === 'cancelled') {
-      return res.status(400).json({ message: 'Không thể thay đổi trạng thái của đơn hàng đã hoàn tất hoặc đã hủy.' });
+      return res.status(400).json({ code: 'MSG02', message: 'Không thể thay đổi trạng thái đơn đã hoàn tất hoặc đã hủy.' });
+    }
+
+    if (status !== order.status && !ALLOWED_TRANSITIONS[order.status]?.includes(status)) {
+      return res.status(400).json({ code: 'MSG02', message: 'Chuyển đổi trạng thái đơn hàng không hợp lệ.' });
     }
 
     db.exec('BEGIN TRANSACTION');

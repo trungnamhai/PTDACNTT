@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search } from 'lucide-react';
 import api from '../../services/api';
 import AdminLayout from '../../components/AdminLayout';
 import { formatPrice, FALLBACK_IMAGE } from '../../utils/format';
@@ -27,6 +27,8 @@ export default function AdminProductsPage() {
   const [tab, setTab] = useState('products'); // 'products' | 'categories'
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterCatId, setFilterCatId] = useState('all');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
 
@@ -152,6 +154,19 @@ export default function AdminProductsPage() {
     }
   };
 
+  const filteredProducts = products.filter((p) => {
+    const matchCat =
+      filterCatId === 'all' ||
+      String(p.category_id) === String(filterCatId) ||
+      String(p.parent_category_id) === String(filterCatId);
+    const q = searchQuery.trim().toLowerCase();
+    const matchQ =
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      (p.category_name || '').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
   return (
     <AdminLayout title="Quản lý Sản phẩm & Danh mục" subtitle="Thêm, sửa, xóa sản phẩm và danh mục thời trang Kymie">
       {message && <div className="alert alert-success">{message}</div>}
@@ -182,20 +197,52 @@ export default function AdminProductsPage() {
       {loading ? (
         <p style={{ color: 'var(--text-muted)' }}>Đang tải dữ liệu...</p>
       ) : tab === 'products' ? (
-        <div className="card" style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-            <thead>
-              <tr style={{ background: 'var(--surface-alt)', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
-                <th style={{ padding: '12px 14px' }}>Sản phẩm</th>
-                <th style={{ padding: '12px 14px' }}>Danh mục</th>
-                <th style={{ padding: '12px 14px' }}>Giá bán</th>
-                <th style={{ padding: '12px 14px' }}>Tồn kho</th>
-                <th style={{ padding: '12px 14px' }}>Nổi bật</th>
-                <th style={{ padding: '12px 14px', textAlign: 'right' }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((p) => (
+        <>
+          {/* Thanh tìm kiếm & bộ lọc danh mục theo C08.2 - RQ08 */}
+          <div className="card" style={{ padding: 14, marginBottom: 16, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: 380 }}>
+              <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Tìm tên sản phẩm..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{ paddingLeft: 34 }}
+              />
+            </div>
+            <select
+              className="form-control"
+              value={filterCatId}
+              onChange={(e) => setFilterCatId(e.target.value)}
+              style={{ width: 'auto', minWidth: 200 }}
+            >
+              <option value="all">Tất cả danh mục</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.parent_id ? `↳ ${c.name}` : c.name}
+                </option>
+              ))}
+            </select>
+            <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>
+              Hiển thị {filteredProducts.length} / {products.length} sản phẩm
+            </span>
+          </div>
+
+          <div className="card" style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+              <thead>
+                <tr style={{ background: 'var(--surface-alt)', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
+                  <th style={{ padding: '12px 14px' }}>Sản phẩm</th>
+                  <th style={{ padding: '12px 14px' }}>Danh mục</th>
+                  <th style={{ padding: '12px 14px' }}>Giá bán</th>
+                  <th style={{ padding: '12px 14px' }}>Tồn kho</th>
+                  <th style={{ padding: '12px 14px' }}>Nổi bật</th>
+                  <th style={{ padding: '12px 14px', textAlign: 'right' }}>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredProducts.map((p) => (
                 <tr key={p.id} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
                     <img
@@ -240,6 +287,7 @@ export default function AdminProductsPage() {
             </tbody>
           </table>
         </div>
+        </>
       ) : (
         <div className="card" style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
@@ -354,7 +402,7 @@ export default function AdminProductsPage() {
                   <label className="form-label">Giá bán (VNĐ) *</label>
                   <input
                     type="number"
-                    min={0}
+                    min={1}
                     className="form-control"
                     value={productForm.price}
                     onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}

@@ -74,9 +74,8 @@ export default function AdminOrdersPage() {
         >
           <option value="all">Tất cả trạng thái</option>
           <option value="pending">Chờ xác nhận</option>
-          <option value="confirmed">Đã xác nhận</option>
-          <option value="shipping">Đang giao hàng</option>
-          <option value="delivered">Đã giao thành công</option>
+          <option value="shipping">Đang giao</option>
+          <option value="delivered">Đã giao</option>
           <option value="cancelled">Đã hủy</option>
         </select>
       </div>
@@ -132,14 +131,13 @@ export default function AdminOrdersPage() {
                       style={{ padding: '6px 10px', fontSize: '0.84rem', minWidth: 150 }}
                       title={
                         order.status === 'delivered' || order.status === 'cancelled'
-                          ? 'Không thể thay đổi trạng thái đơn hàng đã hoàn tất hoặc đã hủy'
+                          ? 'Không thể thay đổi trạng thái đơn đã hoàn tất hoặc đã hủy'
                           : 'Cập nhật trạng thái'
                       }
                     >
-                      <option value="pending">Chờ xác nhận</option>
-                      <option value="confirmed">Đã xác nhận</option>
-                      <option value="shipping">Đang giao hàng</option>
-                      <option value="delivered">Đã giao thành công</option>
+                      <option value="pending" disabled={order.status === 'shipping'}>Chờ xác nhận</option>
+                      <option value="shipping">Đang giao</option>
+                      <option value="delivered" disabled={order.status === 'pending'}>Đã giao</option>
                       <option value="cancelled">Đã hủy</option>
                     </select>
                   </td>

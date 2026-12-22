@@ -1,9 +1,36 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import api from '../services/api';
 import ProductCard from '../components/ProductCard';
 import { FALLBACK_IMAGE } from '../utils/format';
+
+function RevealSection({ children, style, className = '' }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section ref={ref} className={`reveal ${visible ? 'is-visible' : ''} ${className}`} style={style}>
+      {children}
+    </section>
+  );
+}
 
 export default function HomePage() {
   const [categories, setCategories] = useState([]);
@@ -34,7 +61,7 @@ export default function HomePage() {
             paddingBottom: 56
           }}
         >
-          <div style={{ maxWidth: 520 }}>
+          <div className="fade-up" style={{ maxWidth: 520 }}>
             <div className="eyebrow" style={{ marginBottom: 18 }}>
               Thu — Đông 2026
             </div>
@@ -72,10 +99,21 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div style={{ aspectRatio: '4 / 5', maxHeight: 540, width: '100%', overflow: 'hidden', background: 'var(--surface-alt)' }}>
+          <div
+            className="fade-up"
+            style={{
+              aspectRatio: '4 / 5',
+              maxHeight: 540,
+              width: '100%',
+              overflow: 'hidden',
+              background: 'var(--surface-alt)',
+              animationDelay: '120ms'
+            }}
+          >
             <img
               src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85"
               alt="Kymie Thu Đông 2026"
+              className="product-card-img"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           </div>
@@ -83,7 +121,7 @@ export default function HomePage() {
       </section>
 
       {/* Categories */}
-      <section className="container" style={{ padding: '72px 24px 36px' }}>
+      <RevealSection className="container" style={{ padding: '72px 24px 36px' }}>
         <div
           style={{
             display: 'flex',
@@ -112,7 +150,7 @@ export default function HomePage() {
             gap: 18
           }}
         >
-          {categories.map((cat) => (
+          {categories.filter((c) => !c.parent_id).map((cat) => (
             <Link
               key={cat.id}
               to={`/products?categoryId=${cat.id}`}
@@ -145,10 +183,10 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
-      </section>
+      </RevealSection>
 
       {/* Featured Products */}
-      <section className="container" style={{ padding: '48px 24px' }}>
+      <RevealSection className="container" style={{ padding: '48px 24px' }}>
         <div
           style={{
             display: 'flex',
@@ -171,18 +209,26 @@ export default function HomePage() {
         </div>
 
         {loading ? (
-          <p style={{ color: 'var(--text-muted)' }}>Đang tải sản phẩm...</p>
+          <div className="products-grid">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i}>
+                <div className="skeleton" style={{ aspectRatio: '3 / 4', marginBottom: 12 }} />
+                <div className="skeleton" style={{ height: 14, width: '65%', marginBottom: 8 }} />
+                <div className="skeleton" style={{ height: 14, width: '40%' }} />
+              </div>
+            ))}
+          </div>
         ) : (
           <div className="products-grid">
-            {featured.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {featured.map((product, idx) => (
+              <ProductCard key={product.id} product={product} index={idx} />
             ))}
           </div>
         )}
-      </section>
+      </RevealSection>
 
       {/* Editorial Service Strip */}
-      <section className="container" style={{ padding: '48px 24px 0' }}>
+      <RevealSection className="container" style={{ padding: '48px 24px 0' }}>
         <div
           style={{
             display: 'grid',
@@ -212,7 +258,7 @@ export default function HomePage() {
             </p>
           </div>
         </div>
-      </section>
+      </RevealSection>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { formatPrice, FALLBACK_IMAGE } from '../utils/format';
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, index = 0 }) {
   const hasDiscount = product.original_price && product.original_price > product.price;
   const discountPercent = hasDiscount
     ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
@@ -10,10 +10,11 @@ export default function ProductCard({ product }) {
   return (
     <Link
       to={`/products/${product.id}`}
-      className="product-card"
+      className="product-card fade-up"
       style={{
         display: 'flex',
-        flexDirection: 'column'
+        flexDirection: 'column',
+        animationDelay: `${Math.min(index, 7) * 45}ms`
       }}
     >
       <div
@@ -51,7 +52,7 @@ export default function ProductCard({ product }) {
             -{discountPercent}%
           </span>
         )}
-        {product.stock === 0 && (
+        {product.stock === 0 ? (
           <span
             style={{
               position: 'absolute',
@@ -68,6 +69,8 @@ export default function ProductCard({ product }) {
           >
             Hết hàng
           </span>
+        ) : (
+          <span className="product-card-cta">Xem chi tiết</span>
         )}
       </div>
 

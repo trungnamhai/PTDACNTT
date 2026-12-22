@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DollarSign, Package, ShoppingBag, Users, TrendingUp } from 'lucide-react';
+import { DollarSign, Package, ShoppingBag, CheckCircle2, XCircle } from 'lucide-react';
 import api from '../../services/api';
 import AdminLayout from '../../components/AdminLayout';
 import OrderStatusBadge from '../../components/OrderStatusBadge';
@@ -45,30 +45,31 @@ export default function AdminDashboardPage() {
   const { summary, ordersByStatus, dailyRevenue, topProducts, categoryStats } = stats;
   const maxDailyRev = Math.max(...dailyRevenue.map((d) => d.revenue), 1);
 
+  // Theo C10.1 & Bảng 3.15 Daily Scrum Sprint 3: Doanh thu chỉ tính đơn Đã giao
   const kpis = [
     {
-      label: 'Tổng doanh thu (không tính hủy)',
-      value: formatPrice(summary.totalRevenue),
-      icon: DollarSign,
-      color: '#a66a46'
-    },
-    {
-      label: 'Doanh thu đã giao thành công',
+      label: 'Tổng doanh thu (Đơn Đã giao)',
       value: formatPrice(summary.deliveredRevenue),
-      icon: TrendingUp,
-      color: '#15803d'
+      icon: DollarSign,
+      color: '#9c5a3c'
     },
     {
       label: 'Tổng số đơn hàng',
-      value: summary.totalOrders,
+      value: `${summary.totalOrders} đơn`,
       icon: Package,
-      color: '#1d4ed8'
+      color: '#1890ff'
     },
     {
-      label: 'Khách hàng / Sản phẩm',
-      value: `${summary.totalUsers} KH · ${summary.totalProducts} SP`,
-      icon: Users,
-      color: '#7c3aed'
+      label: 'Đơn thành công (Đã giao)',
+      value: `${summary.deliveredOrders ?? 0} đơn (${summary.successRate ?? 0}%)`,
+      icon: CheckCircle2,
+      color: '#52c41a'
+    },
+    {
+      label: 'Đơn đã hủy',
+      value: `${summary.cancelledOrders ?? 0} đơn`,
+      icon: XCircle,
+      color: '#ff4d4f'
     }
   ];
 
@@ -115,6 +116,12 @@ export default function AdminDashboardPage() {
       </div>
 
       {filterError && <div className="alert alert-error">{filterError}</div>}
+
+      {summary.totalOrders === 0 && !filterError && (
+        <div className="alert" style={{ background: '#fffbe6', color: '#ad6800', border: '1px solid #ffe58f' }}>
+          Chưa có dữ liệu đơn hàng trong khoảng thời gian đã chọn.
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div

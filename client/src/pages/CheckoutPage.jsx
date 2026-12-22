@@ -37,6 +37,14 @@ export default function CheckoutPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!form.customer_name.trim() || !form.customer_phone.trim() || !form.shipping_address.trim()) {
+      setError('Vui lòng nhập đầy đủ thông tin nhận hàng.');
+      return;
+    }
+    if (!/^0\d{9,10}$/.test(form.customer_phone.trim())) {
+      setError('Số điện thoại không hợp lệ (bắt đầu bằng 0 và gồm 10–11 chữ số).');
+      return;
+    }
     setSubmitting(true);
     try {
       await api.post('/orders', form);

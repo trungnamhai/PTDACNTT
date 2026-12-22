@@ -33,16 +33,19 @@ export default function Footer() {
             <h4 className="eyebrow" style={{ color: '#e5e0d8', marginBottom: 16 }}>Cửa hàng</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: '0.88rem', color: '#9c968d' }}>
               <Link to="/products">Bộ sưu tập</Link>
+              <Link to="/products?group=ao">Xem theo Áo</Link>
+              <Link to="/products?group=quan">Xem theo Quần</Link>
               <Link to="/cart">Giỏ hàng</Link>
               <Link to="/orders">Theo dõi đơn hàng</Link>
+              <Link to="/support">Hỗ trợ khách hàng</Link>
             </div>
           </div>
 
           <div>
             <h4 className="eyebrow" style={{ color: '#e5e0d8', marginBottom: 16 }}>Liên hệ</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: '0.88rem', color: '#9c968d' }}>
-              <span>261 – 263 Khánh Hội, Cầu Giấy, Hà Nội</span>
-              <span>Hotline: 1900 6868 (Hỗ trợ 24/24)</span>
+              <span>Số 261 – 263 Khánh Hội, Cầu Giấy, Hà Nội</span>
+              <span>Hotline: 0912.345.678 (Hỗ trợ 24/24)</span>
               <span>kymie.fashion@gmail.com</span>
             </div>
           </div>
@@ -59,8 +62,8 @@ export default function Footer() {
             color: '#78736b'
           }}
         >
-          <span>© 2026 KYMIE.</span>
-          <span>Cầu Giấy, Hà Nội, Việt Nam</span>
+          <span>© 2026 KYMIE — Dự án Kymie_N8_2026 (Nhóm 08 · HaUI).</span>
+          <span>261 – 263 Khánh Hội, Cầu Giấy, Hà Nội</span>
         </div>
       </div>
     </footer>

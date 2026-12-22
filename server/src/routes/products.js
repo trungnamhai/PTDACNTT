@@ -4,12 +4,17 @@ const { requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
-function toSlug(str) {
-  return str
+function normalizeVietnamese(str) {
+  return String(str || '')
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
+    .trim();
+}
+
+function toSlug(str) {
+  return normalizeVietnamese(str)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
 }
@@ -25,18 +30,12 @@ function formatProduct(row) {
   };
 }
 
-// GET /api/products (public, supports search, category, sort, featured)
+// GET /api/products (public, supports accent-insensitive search, category, group ao/quan, sort, featured)
 router.get('/', (req, res) => {
   try {
-    const { q, categoryId, sort, featured, minPrice, maxPrice } = req.query;
+    const { q, categoryId, group, sort, featured, minPrice, maxPrice } = req.query;
     const conditions = [];
     const params = [];
-
-    if (q && q.trim()) {
-      conditions.push('(p.name LIKE ? OR p.description LIKE ? OR c.name LIKE ?)');
-      const keyword = `%${q.trim()}%`;
-      params.push(keyword, keyword, keyword);
-    }
 
     if (categoryId && categoryId !== 'all') {
       const catIdNum = Number(categoryId);
@@ -71,7 +70,7 @@ router.get('/', (req, res) => {
     else if (sort === 'price_desc') orderBy = 'ORDER BY p.price DESC';
     else if (sort === 'name_asc') orderBy = 'ORDER BY p.name ASC';
 
-    const rows = db.prepare(`
+    let rows = db.prepare(`
       SELECT p.*, c.name AS category_name, c.slug AS category_slug,
              c.parent_id AS parent_category_id, pc.name AS parent_category_name
       FROM products p
@@ -81,10 +80,37 @@ router.get('/', (req, res) => {
       ${orderBy}
     `).all(...params);
 
+    // Quick group filter: C01.1 (Xem theo Quần) & C01.2 (Xem theo Áo)
+    if (group === 'ao') {
+      rows = rows.filter((r) => {
+        const hay = normalizeVietnamese(`${r.name} ${r.category_name} ${r.category_slug}`);
+        return hay.includes('ao') || hay.includes('blazer') || hay.includes('coat') || hay.includes('hoodie') || hay.includes('polo');
+      });
+    } else if (group === 'quan') {
+      rows = rows.filter((r) => {
+        const hay = normalizeVietnamese(`${r.name} ${r.category_name} ${r.category_slug}`);
+        return hay.includes('quan');
+      });
+    } else if (group === 'vay') {
+      rows = rows.filter((r) => {
+        const hay = normalizeVietnamese(`${r.name} ${r.category_name} ${r.category_slug}`);
+        return hay.includes('vay') || hay.includes('dam');
+      });
+    }
+
+    // Accent-insensitive Vietnamese search (Bảng 3.10 Daily Scrum Sprint 2 & C04.1)
+    if (q && q.trim()) {
+      const normQuery = normalizeVietnamese(q);
+      rows = rows.filter((r) => {
+        const hay = normalizeVietnamese(`${r.name} ${r.description} ${r.category_name} ${r.parent_category_name || ''}`);
+        return hay.includes(normQuery);
+      });
+    }
+
     res.json(rows.map(formatProduct));
   } catch (err) {
     console.error('Get products error:', err);
-    res.status(500).json({ message: 'Không thể tải danh sách sản phẩm.' });
+    res.status(500).json({ message: 'Lỗi kết nối dữ liệu. Không thể tải danh sách sản phẩm.' });
   }
 });
 
@@ -138,8 +164,8 @@ router.post('/', requireAdmin, (req, res) => {
       is_featured = false
     } = req.body;
 
-    if (!category_id || !name || price === undefined || Number(price) < 0) {
-      return res.status(400).json({ message: 'Vui lòng nhập đầy đủ tên, danh mục và giá hợp lệ.' });
+    if (!category_id || !name || !name.trim() || price === undefined || Number(price) <= 0 || Number(stock) < 0) {
+      return res.status(400).json({ code: 'MSG03', message: 'Dữ liệu sản phẩm không hợp lệ (tên không trống, giá bán > 0, tồn kho >= 0).' });
     }
 
     const slug = toSlug(name) + '-' + Date.now().toString().slice(-5);
@@ -198,8 +224,8 @@ router.put('/:id', requireAdmin, (req, res) => {
       is_featured = false
     } = req.body;
 
-    if (!category_id || !name || price === undefined || Number(price) < 0) {
-      return res.status(400).json({ message: 'Dữ liệu sản phẩm không hợp lệ.' });
+    if (!category_id || !name || !name.trim() || price === undefined || Number(price) <= 0 || Number(stock) < 0) {
+      return res.status(400).json({ code: 'MSG03', message: 'Dữ liệu sản phẩm không hợp lệ (tên không trống, giá bán > 0, tồn kho >= 0).' });
     }
 
     const sizesArr = Array.isArray(sizes) ? sizes : String(sizes).split(',').map(s => s.trim()).filter(Boolean);
@@ -238,14 +264,22 @@ router.put('/:id', requireAdmin, (req, res) => {
   }
 });
 
-// DELETE /api/products/:id (admin)
+// DELETE /api/products/:id (admin - C08.2: block deleting products referenced in orders)
 router.delete('/:id', requireAdmin, (req, res) => {
   try {
+    const orderRef = db.prepare('SELECT COUNT(*) AS count FROM order_items WHERE product_id = ?').get(req.params.id).count;
+    if (orderRef > 0) {
+      return res.status(400).json({
+        code: 'MSG04',
+        message: 'Không thể xóa sản phẩm đã có trong đơn hàng.'
+      });
+    }
+
     const result = db.prepare('DELETE FROM products WHERE id = ?').run(req.params.id);
     if (result.changes === 0) {
       return res.status(404).json({ message: 'Không tìm thấy sản phẩm.' });
     }
-    res.json({ message: 'Đã xóa sản phẩm.' });
+    res.json({ code: 'MSG02', message: 'Xóa sản phẩm thành công.' });
   } catch (err) {
     res.status(500).json({ message: 'Lỗi khi xóa sản phẩm.' });
   }

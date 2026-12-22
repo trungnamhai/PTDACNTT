@@ -19,11 +19,11 @@ export function formatDate(dateStr) {
   }).format(d);
 }
 
+// 04 trạng thái chuẩn của đơn hàng theo báo cáo (Bảng 3.7, 3.10, 3.12)
 export const ORDER_STATUS_MAP = {
   pending: { label: 'Chờ xác nhận', className: 'badge-pending' },
-  confirmed: { label: 'Đã xác nhận', className: 'badge-confirmed' },
-  shipping: { label: 'Đang giao hàng', className: 'badge-shipping' },
-  delivered: { label: 'Đã giao thành công', className: 'badge-delivered' },
+  shipping: { label: 'Đang giao', className: 'badge-shipping' },
+  delivered: { label: 'Đã giao', className: 'badge-delivered' },
   cancelled: { label: 'Đã hủy', className: 'badge-cancelled' }
 };
 

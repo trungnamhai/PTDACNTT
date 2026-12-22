@@ -24,8 +24,16 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!form.full_name.trim() || !form.email.trim()) {
+      setError('Dữ liệu nhập vào không hợp lệ. Vui lòng nhập đầy đủ họ tên và email.');
+      return;
+    }
+    if (form.phone.trim() && !/^0\d{9,10}$/.test(form.phone.trim())) {
+      setError('Dữ liệu nhập vào không hợp lệ. Số điện thoại phải bắt đầu bằng 0 và gồm 10–11 chữ số.');
+      return;
+    }
     if (form.password.length < 6) {
-      setError('Mật khẩu phải có ít nhất 6 ký tự.');
+      setError('Dữ liệu nhập vào không hợp lệ. Mật khẩu phải có ít nhất 6 ký tự.');
       return;
     }
     if (form.password !== form.confirmPassword) {

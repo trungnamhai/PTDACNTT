@@ -76,10 +76,24 @@ function initDb() {
       payment_method TEXT NOT NULL DEFAULT 'COD',
       note TEXT DEFAULT '',
       total_amount REAL NOT NULL CHECK (total_amount >= 0),
-      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'shipping', 'delivered', 'cancelled')),
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'shipping', 'delivered', 'cancelled')),
       created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS support_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER DEFAULT NULL,
+      full_name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      phone TEXT DEFAULT '',
+      order_code TEXT DEFAULT '',
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     );
 
     CREATE TABLE IF NOT EXISTS order_items (
@@ -122,6 +136,11 @@ function initDb() {
     `);
     db.exec('PRAGMA foreign_keys = ON;');
   }
+
+  // Migrate legacy 'confirmed' orders to 'shipping' to match 4 standard statuses in report
+  try {
+    db.prepare("UPDATE orders SET status = 'shipping' WHERE status = 'confirmed'").run();
+  } catch (_) {}
 
   seedData();
 }

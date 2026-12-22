@@ -65,7 +65,7 @@ export default function Navbar() {
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 32,
+            gap: 28,
             fontSize: '0.84rem',
             letterSpacing: '0.06em',
             textTransform: 'uppercase'
@@ -73,34 +73,57 @@ export default function Navbar() {
         >
           <NavLink
             to="/"
+            end
+            className={({ isActive }) => `nav-link-smooth${isActive ? ' active' : ''}`}
             style={({ isActive }) => ({
               color: isActive ? 'var(--text)' : 'var(--text-muted)',
-              fontWeight: isActive ? 600 : 500,
-              borderBottom: isActive ? '1.5px solid var(--text)' : '1.5px solid transparent',
-              paddingBottom: 2
+              fontWeight: isActive ? 600 : 500
             })}
           >
             Trang chủ
           </NavLink>
           <NavLink
             to="/products"
+            end
+            className={({ isActive }) => `nav-link-smooth${isActive ? ' active' : ''}`}
             style={({ isActive }) => ({
               color: isActive ? 'var(--text)' : 'var(--text-muted)',
-              fontWeight: isActive ? 600 : 500,
-              borderBottom: isActive ? '1.5px solid var(--text)' : '1.5px solid transparent',
-              paddingBottom: 2
+              fontWeight: isActive ? 600 : 500
             })}
           >
             Bộ sưu tập
           </NavLink>
+          <Link
+            to="/products?group=ao"
+            className="nav-link-smooth"
+            style={{ color: 'var(--text-muted)', fontWeight: 500 }}
+          >
+            Áo
+          </Link>
+          <Link
+            to="/products?group=quan"
+            className="nav-link-smooth"
+            style={{ color: 'var(--text-muted)', fontWeight: 500 }}
+          >
+            Quần
+          </Link>
+          <NavLink
+            to="/support"
+            className={({ isActive }) => `nav-link-smooth${isActive ? ' active' : ''}`}
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--text)' : 'var(--text-muted)',
+              fontWeight: isActive ? 600 : 500
+            })}
+          >
+            Hỗ trợ
+          </NavLink>
           {isAuthenticated && (
             <NavLink
               to="/orders"
+              className={({ isActive }) => `nav-link-smooth${isActive ? ' active' : ''}`}
               style={({ isActive }) => ({
                 color: isActive ? 'var(--text)' : 'var(--text-muted)',
-                fontWeight: isActive ? 600 : 500,
-                borderBottom: isActive ? '1.5px solid var(--text)' : '1.5px solid transparent',
-                paddingBottom: 2
+                fontWeight: isActive ? 600 : 500
               })}
             >
               Đơn hàng
@@ -109,14 +132,13 @@ export default function Navbar() {
           {isAdmin && (
             <NavLink
               to="/admin"
+              className={({ isActive }) => `nav-link-smooth${isActive ? ' active' : ''}`}
               style={({ isActive }) => ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 5,
                 color: isActive ? 'var(--accent-dark)' : 'var(--accent)',
-                fontWeight: 600,
-                borderBottom: isActive ? '1.5px solid var(--accent-dark)' : '1.5px solid transparent',
-                paddingBottom: 2
+                fontWeight: 600
               })}
             >
               <ShieldCheck size={14} />
@@ -187,7 +209,7 @@ export default function Navbar() {
           {isAuthenticated ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Link
-                to="/orders"
+                to="/profile"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -196,7 +218,7 @@ export default function Navbar() {
                   fontWeight: 500,
                   color: 'var(--text)'
                 }}
-                title="Đơn hàng của tôi"
+                title="Thông tin tài khoản"
               >
                 <User size={16} strokeWidth={1.7} />
                 <span>{user.full_name.split(' ').slice(-1)[0]}</span>
@@ -246,6 +268,7 @@ export default function Navbar() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div
+          className="drawer-enter"
           style={{
             padding: '16px 24px',
             borderTop: '1px solid var(--border)',
@@ -258,11 +281,20 @@ export default function Navbar() {
         >
           <Link to="/" onClick={() => setMobileOpen(false)}>Trang chủ</Link>
           <Link to="/products" onClick={() => setMobileOpen(false)}>Bộ sưu tập</Link>
+          <Link to="/products?group=ao" onClick={() => setMobileOpen(false)}>Xem theo Áo</Link>
+          <Link to="/products?group=quan" onClick={() => setMobileOpen(false)}>Xem theo Quần</Link>
+          <Link to="/support" onClick={() => setMobileOpen(false)}>Hỗ trợ khách hàng</Link>
           {isAuthenticated && (
-            <Link to="/orders" onClick={() => setMobileOpen(false)}>
-              <Package size={15} style={{ display: 'inline', marginRight: 6 }} />
-              Đơn hàng của tôi
-            </Link>
+            <>
+              <Link to="/profile" onClick={() => setMobileOpen(false)}>
+                <User size={15} style={{ display: 'inline', marginRight: 6 }} />
+                Thông tin tài khoản
+              </Link>
+              <Link to="/orders" onClick={() => setMobileOpen(false)}>
+                <Package size={15} style={{ display: 'inline', marginRight: 6 }} />
+                Đơn hàng của tôi
+              </Link>
+            </>
           )}
           {isAdmin && (
             <Link to="/admin" onClick={() => setMobileOpen(false)} style={{ color: 'var(--accent)', fontWeight: 600 }}>
