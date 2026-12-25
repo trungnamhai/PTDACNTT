@@ -5,7 +5,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('kymie_token');
+  const token = sessionStorage.getItem('kymie_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -19,7 +19,7 @@ api.interceptors.response.use(
       // Clear stale token if unauthorized
       const url = error.config?.url || '';
       if (!url.includes('/auth/login')) {
-        localStorage.removeItem('kymie_token');
+        sessionStorage.removeItem('kymie_token');
       }
     }
     return Promise.reject(error);

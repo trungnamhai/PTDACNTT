@@ -366,7 +366,7 @@ img {
 }
 
 .page-enter {
-  animation: pageEnter 0.34s var(--ease-out) both;
+  animation: pageEnter 0.34s var(--ease-out) backwards;
 }
 
 .fade-up {
@@ -413,6 +413,32 @@ img {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Products page sidebar + grid responsive layout */
+.products-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.products-sidebar {
+  border-right: 1px solid var(--border);
+  padding-right: 20px;
+}
+
+@media (max-width: 820px) {
+  .products-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .products-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding-right: 0;
+    padding-bottom: 16px;
   }
 }
 

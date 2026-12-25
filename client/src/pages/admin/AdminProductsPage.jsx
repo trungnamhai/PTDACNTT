@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, Pencil, Trash2, X, Search } from 'lucide-react';
 import api from '../../services/api';
 import AdminLayout from '../../components/AdminLayout';
@@ -19,6 +20,7 @@ const EMPTY_PRODUCT = {
 
 const EMPTY_CATEGORY = {
   name: '',
+  parent_id: '',
   description: '',
   image_url: ''
 };
@@ -120,6 +122,7 @@ export default function AdminProductsPage() {
     setEditingCatId(c.id);
     setCatForm({
       name: c.name,
+      parent_id: c.parent_id ? String(c.parent_id) : '',
       description: c.description || '',
       image_url: c.image_url || ''
     });
@@ -129,11 +132,15 @@ export default function AdminProductsPage() {
   const handleSaveCat = async (e) => {
     e.preventDefault();
     try {
+      const payload = {
+        ...catForm,
+        parent_id: catForm.parent_id ? Number(catForm.parent_id) : null
+      };
       if (editingCatId) {
-        await api.put(`/categories/${editingCatId}`, catForm);
+        await api.put(`/categories/${editingCatId}`, payload);
         setMessage('Cập nhật danh mục thành công.');
       } else {
-        await api.post('/categories', catForm);
+        await api.post('/categories', payload);
         setMessage('Thêm danh mục mới thành công.');
       }
       setShowCatModal(false);
@@ -333,20 +340,24 @@ export default function AdminProductsPage() {
       )}
 
       {/* Product Modal */}
-      {showProductModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100,
-            padding: 16
-          }}
-        >
-          <div className="card" style={{ width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto', padding: 28 }}>
+      {showProductModal &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowProductModal(false);
+            }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0,0,0,0.45)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1000,
+              padding: 16
+            }}
+          >
+            <div className="card" style={{ width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto', padding: 28 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <h3 className="font-serif" style={{ fontSize: '1.4rem', fontWeight: 700 }}>
                 {editingProductId ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}
@@ -379,7 +390,7 @@ export default function AdminProductsPage() {
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name}
+                        {c.parent_id ? `↳ ${c.name}` : c.name}
                       </option>
                     ))}
                   </select>
@@ -481,25 +492,30 @@ export default function AdminProductsPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Category Modal */}
-      {showCatModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100,
-            padding: 16
-          }}
-        >
-          <div className="card" style={{ width: '100%', maxWidth: 460, padding: 28 }}>
+      {showCatModal &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowCatModal(false);
+            }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0,0,0,0.45)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1000,
+              padding: 16
+            }}
+          >
+            <div className="card" style={{ width: '100%', maxWidth: 460, maxHeight: '90vh', overflowY: 'auto', padding: 28 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <h3 className="font-serif" style={{ fontSize: '1.4rem', fontWeight: 700 }}>
                 {editingCatId ? 'Chỉnh sửa danh mục' : 'Thêm danh mục mới'}
@@ -519,6 +535,23 @@ export default function AdminProductsPage() {
                   onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
                   required
                 />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Danh mục cha (để trống nếu là danh mục cấp 1)</label>
+                <select
+                  className="form-control"
+                  value={catForm.parent_id}
+                  onChange={(e) => setCatForm({ ...catForm, parent_id: e.target.value })}
+                >
+                  <option value="">— Danh mục gốc (cấp 1) —</option>
+                  {categories
+                    .filter((c) => !c.parent_id && c.id !== editingCatId)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
               </div>
               <div className="form-group">
                 <label className="form-label">Mô tả</label>
@@ -547,9 +580,10 @@ export default function AdminProductsPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </AdminLayout>
   );
 }

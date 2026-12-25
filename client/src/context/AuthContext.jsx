@@ -8,7 +8,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('kymie_token');
+    const token = sessionStorage.getItem('kymie_token');
     if (!token) {
       setLoading(false);
       return;
@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
       .get('/auth/me')
       .then((res) => setUser(res.data.user))
       .catch(() => {
-        localStorage.removeItem('kymie_token');
+        sessionStorage.removeItem('kymie_token');
         setUser(null);
       })
       .finally(() => setLoading(false));
@@ -26,19 +26,20 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
-    localStorage.setItem('kymie_token', res.data.token);
+    sessionStorage.setItem('kymie_token', res.data.token);
     setUser(res.data.user);
     return res.data.user;
   };
 
   const register = async (payload) => {
     const res = await api.post('/auth/register', payload);
-    localStorage.setItem('kymie_token', res.data.token);
+    sessionStorage.setItem('kymie_token', res.data.token);
     setUser(res.data.user);
     return res.data.user;
   };
 
   const logout = () => {
+    sessionStorage.removeItem('kymie_token');
     localStorage.removeItem('kymie_token');
     setUser(null);
   };

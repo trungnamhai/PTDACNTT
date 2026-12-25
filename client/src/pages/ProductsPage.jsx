@@ -13,11 +13,13 @@ export default function ProductsPage() {
   const initialQ = searchParams.get('q') || '';
   const initialCat = searchParams.get('categoryId') || 'all';
   const initialGroup = searchParams.get('group') || '';
+  const initialFeatured = searchParams.get('featured') === 'true';
   const initialSort = searchParams.get('sort') || 'newest';
 
   const [query, setQuery] = useState(initialQ);
   const [categoryId, setCategoryId] = useState(initialCat);
   const [group, setGroup] = useState(initialGroup);
+  const [featuredOnly, setFeaturedOnly] = useState(initialFeatured);
   const [sort, setSort] = useState(initialSort);
   const [searchNotice, setSearchNotice] = useState('');
 
@@ -25,6 +27,7 @@ export default function ProductsPage() {
     setQuery(searchParams.get('q') || '');
     setCategoryId(searchParams.get('categoryId') || 'all');
     setGroup(searchParams.get('group') || '');
+    setFeaturedOnly(searchParams.get('featured') === 'true');
   }, [searchParams]);
 
   useEffect(() => {
@@ -37,20 +40,23 @@ export default function ProductsPage() {
     if (query.trim()) params.set('q', query.trim());
     if (categoryId && categoryId !== 'all') params.set('categoryId', categoryId);
     if (group) params.set('group', group);
+    if (featuredOnly) params.set('featured', 'true');
     if (sort) params.set('sort', sort);
 
     api
       .get(`/products?${params.toString()}`)
       .then((res) => setProducts(res.data))
       .finally(() => setLoading(false));
-  }, [query, categoryId, group, sort]);
+  }, [query, categoryId, group, featuredOnly, sort]);
 
   const handleCategoryChange = (catId) => {
     setCategoryId(catId);
     setGroup('');
+    setFeaturedOnly(false);
     setSearchNotice('');
     const next = new URLSearchParams(searchParams);
     next.delete('group');
+    next.delete('featured');
     if (catId === 'all') next.delete('categoryId');
     else next.set('categoryId', catId);
     setSearchParams(next);
@@ -59,9 +65,11 @@ export default function ProductsPage() {
   const handleGroupChange = (nextGroup) => {
     setGroup(nextGroup);
     setCategoryId('all');
+    setFeaturedOnly(false);
     setSearchNotice('');
     const next = new URLSearchParams(searchParams);
     next.delete('categoryId');
+    next.delete('featured');
     if (!nextGroup) next.delete('group');
     else next.set('group', nextGroup);
     setSearchParams(next);
@@ -84,7 +92,9 @@ export default function ProductsPage() {
       <div style={{ marginBottom: 22, paddingBottom: 18, borderBottom: '1px solid var(--border)' }}>
         <div className="eyebrow">Cửa hàng</div>
         <h1 className="font-serif" style={{ fontSize: '2.4rem', fontWeight: 600, marginTop: 4 }}>
-          {group === 'ao'
+          {featuredOnly
+            ? 'Thiết kế nổi bật'
+            : group === 'ao'
             ? 'Xem theo Áo'
             : group === 'quan'
             ? 'Xem theo Quần'
@@ -102,7 +112,7 @@ export default function ProductsPage() {
           { key: 'quan', label: 'Xem theo Quần' },
           { key: 'vay', label: 'Váy & Đầm' }
         ].map((tab) => {
-          const isActive = group === tab.key && (tab.key !== '' || categoryId === 'all');
+          const isActive = !featuredOnly && group === tab.key && (tab.key !== '' || categoryId === 'all');
           return (
             <button
               key={tab.key}
@@ -163,21 +173,8 @@ export default function ProductsPage() {
       </div>
 
       {/* Layout: Left Category Sidebar + Right Product Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 32,
-          alignItems: 'start'
-        }}
-      >
-        <aside
-          style={{
-            gridColumn: 'span 1',
-            borderRight: '1px solid var(--border)',
-            paddingRight: 20
-          }}
-        >
+      <div className="products-layout">
+        <aside className="products-sidebar">
           <div className="eyebrow" style={{ marginBottom: 14 }}>
             Danh mục sản phẩm
           </div>
@@ -230,7 +227,7 @@ export default function ProductsPage() {
           </div>
         </aside>
 
-        <div style={{ gridColumn: 'span 3' }}>
+        <div style={{ minWidth: 0 }}>
           {loading ? (
             <div className="products-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))' }}>
               {Array.from({ length: 8 }).map((_, i) => (
@@ -253,6 +250,7 @@ export default function ProductsPage() {
                   setQuery('');
                   setCategoryId('all');
                   setGroup('');
+                  setFeaturedOnly(false);
                   setSearchNotice('');
                   setSearchParams({});
                 }}

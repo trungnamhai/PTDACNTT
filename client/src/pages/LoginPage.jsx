@@ -4,7 +4,7 @@ import { Lock, Mail, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from;
@@ -28,6 +28,7 @@ export default function LoginPage() {
         localStorage.removeItem('kymie_remember_email');
       }
       if (loginMode === 'admin' && user.role !== 'admin') {
+        logout();
         setError('Tài khoản này không có quyền Quản trị viên (Admin).');
         setLoading(false);
         return;
